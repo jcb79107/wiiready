@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "package": "contentbomb",
+  "version": "latest",
+  "asset": "contentbomb.zip",
+  "url": "https://github.com/ioncodes/wii-exploits/releases/download/latest/contentbomb.zip",
+  "size": 2232947,
+  "sha256": "b0be0bf942b0048aacee5b8d7af287a21587009e292cef71279194bd5291ff56",
+  "digest_source": "github-release-api",
+  "models": ["original"],
+  "license_review": "pending"
+}

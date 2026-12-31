@@ -50,6 +50,9 @@ def synthetic_package(root, manifest_path):
                           for part in ['DIPP', 'EHCI', 'ES', 'FAT', 'FFSP', 'MLOAD', 'USBS']]
             if package == 'usb-loader-gx': names += ['language/english.lang', 'wiitdb.xml']
             expected = {'apps/' + app + '/' + name: ('Synthetic placeholder: ' + name).encode() for name in names}
+            if package == 'contentbomb':
+                expected = {name: ('Synthetic: ' + name).encode() for name in
+                            ['boot.elf'] + ['private/wii/title/A00%d/content.bin' % n for n in range(3)]}
             if package == 'priiloader': expected['LICENSE'] = b'Synthetic notice, not upstream text'
             stream = io.BytesIO()
             with zipfile.ZipFile(stream, 'w') as archive:
@@ -69,7 +72,7 @@ class WalkthroughTests(unittest.TestCase):
         # Existing SD/reader and cable: no unnecessary USB or video purchase.
         answers = dict(model='original', menu='4.3U', computer='macos', homebrew='no',
                        sd='yes', storage='sd', display='hd', cable='component', gamecube='yes')
-        self.assertTrue(start(answers)['route']['source'].endswith('/wilbrand'))
+        self.assertTrue(start(answers)['route']['source'].endswith('/contentbomb'))
         session = journey(answers)
         publisher_pins = {p: p.read_bytes() for p in (ROOT / 'packages').glob('*.yaml')}
         packages_seen = set()
@@ -163,7 +166,7 @@ class WalkthroughTests(unittest.TestCase):
                 session = journey(answers, session, checkpoint['id'], checkpoint['required_evidence'], wii_network='online')
             self.assertFalse((destination / 'bootmini.elf').exists())
             self.assertFalse((destination / 'wiiload').exists())
-        self.assertEqual(packages_seen, {'hackmii', 'nanddumper-ios', 'priiloader', 'loadpriiloader',
+        self.assertEqual(packages_seen, {'contentbomb', 'nanddumper-ios', 'priiloader', 'loadpriiloader',
                                         'd2x-cios-installer', 'usb-loader-gx', 'cleanrip', 'nintendont'})
         self.assertEqual({p: p.read_bytes() for p in publisher_pins}, publisher_pins)
         self.assertEqual(session['status'], 'manual-checkpoints-complete')

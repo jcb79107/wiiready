@@ -17,11 +17,12 @@ Paste this into your agent:
 No console yet? Tell it your budget and what you want to play. Already modded? Tell it what works.
 You handle the Wii remote; your agent handles the supported computer work and explains the rest.
 
-**[What to buy](docs/buying.md)** · **[Extra systems](docs/extras.md)** · **[Picture setup](docs/video.md)** · **[Setup flow](docs/playbook.md)** · **[Commands](docs/usage.md)**
+**[What to buy](docs/buying.md)** · **[Extra systems and mods](docs/extras.md)** · **[Picture setup](docs/video.md)** · **[Setup flow](docs/playbook.md)** · **[Commands](docs/usage.md)**
 
 ## What it handles
 
 - Hardware questions and the right guide route.
+- The guide's current [Contentbomb](https://wii.hacks.guide/contentbomb) SD route: no MAC address needed.
 - Checking and preparing local homebrew files, with approval and no overwrites.
 - Resuming setup checkpoints, organizing raw GameCube files and joining CleanRip parts.
 

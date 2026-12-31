@@ -1,4 +1,4 @@
-"""Opt-in emulator handoffs, independent of core console progress. No downloads/writes."""
+"""Opt-in emulator and mod-loader handoffs, independent of core console progress. No downloads/writes."""
 from .prepare import require
 
 GUIDE = 'https://wiki.hacks.guide/wiki/Wii:Emulators'
@@ -29,6 +29,8 @@ OPTIONS = {
             'Review input devices, game configuration and speed; not a general Windows PC replacement.'),
     'c64': ('Commodore 64', 'Frodo', GUIDE,
             'Review keyboard/controller mapping and disk/tape format for the chosen game.'),
+    'mods': ('Riivolution-format game mods', 'RiftWii', 'https://github.com/KakarottoCake/Riftwii',
+             'Needs an SD card; Wii games stored as files, and any game on USB, also need d2x v11 beta3 or newer in slots 248-251; GameCube games on SD do not. Keep mod saves separate from Wii saves. Leave its channel, power-on start and online features off until recovery and normal play work.'),
     'other': ('Other systems', 'Choose from the guide after naming the system/game', GUIDE,
               'Do not promise unsupported systems or install a multi-system bundle by default.'),
 }
@@ -47,8 +49,11 @@ def extras(systems=(), model='unknown', skip=False):
     paths = []
     for system in selected:
         title, app, source, limitation = OPTIONS[system]
+        note = model_note
+        if system == 'mods' and model == 'mini':
+            note = 'RiftWii is not available on a stock Wii mini: it needs an SD card and the mini has no SD slot.'
         paths.append({'system': system, 'title': title, 'candidate': app, 'source': source,
-                      'limitation': limitation, 'model_note': model_note, 'status': 'guide-review-required',
+                      'limitation': limitation, 'model_note': note, 'status': 'guide-review-required',
                       'steps': ['Confirm console model, working Homebrew Channel, controller and one lawful game.',
                                 'Read current upstream Wii instructions; review release origin, license, storage layout and any BIOS requirement.',
                                 'Review an exact file plan and obtain approval before guide-specific preparation; preserve existing apps/saves.',

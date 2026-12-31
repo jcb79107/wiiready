@@ -32,6 +32,17 @@ class ExtrasTests(unittest.TestCase):
         self.assertIn('Identify', extras(['snes'])['selected'][0]['model_note'])
         self.assertNotIn('psp', OPTIONS)
 
+    def test_mod_loader_is_optional_and_never_prepared(self):
+        path = extras(['mods'], 'original')['selected'][0]
+        self.assertIn('Needs an SD card', path['limitation'])
+        self.assertIn('GameCube games on SD do not', path['limitation'])
+        mini = extras(['mods', 'nes'], 'mini')['selected']
+        self.assertIn('not available', mini[0]['model_note'])
+        self.assertNotIn('Verify USB', mini[0]['model_note'])
+        self.assertIn('Verify USB', mini[1]['model_note'])
+        self.assertIsNone(path['batch_manifest'])
+        self.assertFalse(path['automated_preparation'])
+
     def test_skip_and_selection_never_change_core_progress(self):
         answers = dict(model='original', menu='4.3U', computer='linux', homebrew='yes', sd='yes', storage='sd', gamecube='yes')
         session = journey(answers); before = copy.deepcopy(session)

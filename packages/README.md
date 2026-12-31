@@ -2,7 +2,7 @@
 
 `usb-loader-gx.yaml` records metadata reviewed on 2026-11-05 from the
 [upstream GitHub release API](https://api.github.com/repos/wiidev/usbloadergx/releases/tags/v4.0-r1283).
-[Wii Hacks Guide](https://wii.hacks.guide/wii-loaders) links to that upstream project.
+[Wii Hacks Guide](https://wii.hacks.guide/loaders) links to that upstream project.
 The ZIP's size and SHA-256 are supplied by GitHub's release API, not locally invented.
 This is a pinned observation, not a promise that the version remains current or a signed publisher attestation.
 
@@ -146,6 +146,19 @@ The [NAND guide](https://wii.hacks.guide/nand-backup) and [cIOS guide](https://w
 HackMii's publisher forbids redistribution. WiiReady neither bundles nor hosts it: users obtain their own copy from the publisher. The preparation snapshot excludes `bootmini.elf` and all `wiiload` PC executables, preserves selected files byte-for-byte, and leaves the private source ZIP untouched. This does not generate a personalized exploit or establish BootMii eligibility. The local-use workflow is not a legal clearance; redistribution remains prohibited.
 
 The d2x ZIP contains installer code, configuration and d2x modules; it supplies no Nintendo base-IOS WADs. Original-Wii selection is mandatory; the differently named vWii package is rejected. Preparing files does not install cIOS or select slots. NAND-dumper preparation supplies an app, not a backup: actual backups and unique keys stay private. Complete component licensing and real hardware validation remain outstanding for these paths.
+
+## Contentbomb — 2026-12-30
+
+`contentbomb.yaml` pins `contentbomb.zip` from [ioncodes/wii-exploits](https://github.com/ioncodes/wii-exploits), built from
+commit `e6c46c26fce53b557863cad0d8b045cf260abd5d`: 2,232,947 bytes, matching GitHub's published SHA-256. Bounded in-memory
+inspection found exactly four files: `boot.elf` and `private/wii/title/A000`, `A001` and `A002/content.bin`. The `boot.elf`
+bytes match the installer inside the pinned HackMii 1.2 ZIP. Nothing was executed.
+
+The upstream tag is literally `latest`, and each build deletes and recreates it. The URL is therefore not a stable
+identity; the hash is. After an upstream rebuild, verification fails until someone reviews the new file.
+
+The exploit source is GPL-3.0. The ZIP also contains the HackMii installer, whose publisher forbids redistribution,
+and carries no notice files. WiiReady does not bundle or mirror it. Licensing review stays pending.
 
 ## CleanRip Wii app — 2026-11-06
 

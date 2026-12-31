@@ -12,7 +12,7 @@ import subprocess
 import sys
 import zipfile
 
-from .onboarding import start, render, shopping
+from .onboarding import MENU, resumed_route, start, render, shopping
 from .batch import combine_packages, check_emulator_layout
 from .extras import extras, render_extras, OPTIONS
 from .nintendont import nintendont_bytes
@@ -34,6 +34,7 @@ APP_RELEASES = {
     'loadpriiloader': ('DacoTaco/priiloader', '0.10.0', 'LoadPriiloader.zip', 'local-sha256-official-release'),
     'nanddumper-ios': ('Naim2000/nanddumper_ios', '1.1', 'nanddumper_ios.zip', 'github-release-api'),
     'd2x-cios-installer': ('wiidev/d2x-cios', 'd2x-v11-beta3', 'd2x-v11-beta3.zip', 'local-sha256-official-release'),
+    'contentbomb': ('ioncodes/wii-exploits', 'latest', 'contentbomb.zip', 'github-release-api'),
     'cleanrip': ('emukidid/cleanrip', '2.4', 'CleanRip-v2.4.zip', 'github-release-api'),
 }
 
@@ -102,7 +103,7 @@ def evidence(e):
     require(e['region'] in ['U', 'E', 'J', 'K', 'unknown'], 'Invalid region evidence')
     for key in ['model_source', 'region_source']:
         require(e[key] in ['unknown', 'user-observation', 'diagnostic'], 'Invalid evidence source')
-    require(isinstance(e['menu'], str) and re.fullmatch(r'(unknown|[1-4]\.[0-3][UEJK])', e['menu']), 'Invalid menu')
+    require(isinstance(e['menu'], str) and re.fullmatch('unknown|' + MENU, e['menu']), 'Invalid menu')
     return e
 
 
@@ -252,7 +253,7 @@ def resume(current, state=None, checkpoint=None, level=None):
     return state
 
 
-def checkpoint_preparation(checkpoint, wii_network, homebrew='unknown'):
+def checkpoint_preparation(checkpoint, wii_network, homebrew='unknown', route=None):
     packages = {'homebrew': ['hackmii'], 'backup': ['nanddumper-ios'],
                 'recovery': ['priiloader', 'loadpriiloader'], 'cios': ['d2x-cios-installer'],
                 'loader': ['usb-loader-gx'], 'wii-test': ['cleanrip'], 'gamecube-test': ['nintendont']}
@@ -260,6 +261,18 @@ def checkpoint_preparation(checkpoint, wii_network, homebrew='unknown'):
               'instruction': 'Use only needed packages: verify local files, review the exact destination plan, then obtain approval before preparation. No console checkpoint is completed by copying files.'}
     if checkpoint == 'homebrew':
         result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the selected exploit route. Check a private Wilbrand ZIP with check-exploit, treating the result as partial only. Standalone HackMii is unnecessary when the reviewed exploit already bundles it.'
+        if route == GUIDE + 'contentbomb':
+            result['manifests'] = ['packages/contentbomb.yaml']
+            result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the Contentbomb guide with this package; it already includes the HackMii installer.'
+            result['source'] = route
+        elif route in (GUIDE + 'str2hax', GUIDE + 'get-started'):
+            result['manifests'] = []
+            result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the str2hax guide: it loads the HackMii installer over the internet, so no package is needed. The Wii must be online and its network must allow a custom DNS server; if not, choose another route.'
+            result['source'] = GUIDE + 'str2hax'
+        elif route == GUIDE + 'modmii':
+            result['manifests'] = []
+            result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the guide ModMii generates; it obtains its own exploit and installer files. Use packages/hackmii.yaml only if that guide asks for a separate HackMii.'
+            result['source'] = route
         if homebrew == 'yes':
             result['manifests'] = []
             result['instruction'] = 'Homebrew Channel is reported working. Confirm it opens; inventory the existing setup instead of preparing another exploit or reinstalling HackMii.'
@@ -344,10 +357,12 @@ def journey(answers, saved=None, checkpoint=None, level=None, wii_network=None):
                 'Confirm the Homebrew Channel checkpoint before recording installation progress')
     state = resume(current, state, checkpoint, level)
     pending = current['steps'][len(state['completed']):]
+    route = resumed_route(start(baseline)['route'], saved.get('guide_route') if saved is not None else None)
     return {'kind': 'guided-session', 'observations': observations, 'baseline_answers': baseline, 'state': state,
-            'wii_network': wii_network, 'guide_route': start(baseline)['route'],
+            'wii_network': wii_network, 'guide_route': route,
             'next_checkpoint': dict(pending[0], required_evidence=checkpoint_level(pending[0]['id']),
-                                    computer_preparation=checkpoint_preparation(pending[0]['id'], wii_network, observations['homebrew'])) if pending else None,
+                                    computer_preparation=checkpoint_preparation(pending[0]['id'], wii_network, observations['homebrew'],
+                                                                                route['source'])) if pending else None,
             'status': 'manual-checkpoints-complete' if not pending else 'awaiting-user',
             'write_authorized': False, 'inspection_performed': False, 'installation_supported': False,
             'notice': 'User attestations only. Computer changes and identifying previously unknown display/cable preserve progress; adding GameCube appends its test. This assumes the same actual hardware. Known display/cable, console or storage changes require review. File copies and network observations never complete console checkpoints.'}

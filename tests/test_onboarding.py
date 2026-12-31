@@ -53,7 +53,7 @@ class OnboardingTests(unittest.TestCase):
 
     def test_routes_and_drafts(self):
         base = {'model': 'original', 'menu': '4.3U', 'homebrew': 'no', 'sd': 'yes'}
-        for computer, suffix in [('windows', 'modmii'), ('macos', 'wilbrand'), ('linux', 'wilbrand')]:
+        for computer, suffix in [('windows', 'modmii'), ('macos', 'contentbomb'), ('linux', 'contentbomb')]:
             with self.subTest(computer=computer):
                 result = start(dict(base, computer=computer, gamecube='yes'))
                 self.assertTrue(result['route']['source'].endswith(suffix))
@@ -99,9 +99,111 @@ class OnboardingTests(unittest.TestCase):
 
     def test_non_reference_region_does_not_gain_planner_support(self):
         result = start({'model': 'original', 'menu': '4.3E', 'computer': 'macos', 'homebrew': 'no', 'sd': 'yes'})
-        self.assertTrue(result['route']['source'].endswith('wilbrand'))
+        self.assertTrue(result['route']['source'].endswith('contentbomb'))
         self.assertEqual(result['profile_draft']['region'], 'E')
         self.assertFalse(result['reference_plan_scope'])
+
+    def test_sd_route_covers_every_released_menu_from_2_0(self):
+        base = {'model': 'original', 'computer': 'linux', 'homebrew': 'no', 'sd': 'yes'}
+        for menu in ['2.0J', '2.2E', '3.4U', '3.5K', '4.1K', '4.3E']:
+            with self.subTest(menu=menu):
+                result = start(dict(base, menu=menu))
+                self.assertTrue(result['route']['source'].endswith('/contentbomb'))
+                evidence(result['evidence_draft'])
+        self.assertTrue(start(dict(base, menu='1.0U'))['route']['source'].endswith('get-started'))
+        self.assertTrue(start(dict(base, menu='2.2U', computer='windows'))['route']['source'].endswith('/contentbomb'))
+
+    def test_only_released_menu_and_region_pairs_are_accepted(self):
+        released = {'1.0': 'UEJ', '2.0': 'UEJ', '2.1': 'E', '2.2': 'UEJ', '3.0': 'UEJ', '3.1': 'UEJ', '3.2': 'UEJ',
+                    '3.3': 'UEJK', '3.4': 'UEJ', '3.5': 'K', '4.0': 'UEJ', '4.1': 'UEJK', '4.2': 'UEJK', '4.3': 'UEJK'}
+        for number in [str(a) + '.' + str(b) for a in range(6) for b in range(10)]:
+            for region in 'UEJK':
+                with self.subTest(menu=number + region):
+                    answers = {'model': 'original', 'computer': 'linux', 'homebrew': 'no', 'sd': 'yes', 'menu': number + region}
+                    if region in released.get(number, ''):
+                        evidence(start(answers)['evidence_draft'])
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'Wii Settings'): start(answers)
+                        draft = dict(start(dict(answers, menu='4.3U'))['evidence_draft'], menu=number + region)
+                        with self.assertRaises(ValueError): evidence(draft)
+
+    def test_2x_sd_route_states_card_limits_up_front(self):
+        base = {'model': 'original', 'computer': 'linux', 'homebrew': 'no', 'sd': 'yes'}
+        for model in ['original', 'family']:
+            notes = ' '.join(start(dict(base, model=model, menu='2.2U'))['notes'])
+            self.assertIn('Archive attribute', notes)
+            self.assertIn('2 GB', notes)
+        self.assertNotIn('Archive attribute', ' '.join(start(dict(base, menu='3.0U'))['notes']))
+        self.assertNotIn('Archive attribute', ' '.join(start(dict(base, menu='2.2U', sd='no'))['notes']))
+
+    def test_family_on_windows_is_told_about_modmii_without_being_routed_there(self):
+        base = {'model': 'family', 'menu': '4.3U', 'homebrew': 'no', 'sd': 'yes'}
+        windows = start(dict(base, computer='windows'))
+        self.assertTrue(windows['route']['source'].endswith('/contentbomb'))
+        self.assertIn('guide also offers ModMii', ' '.join(windows['notes']))
+        for answers in [dict(base, computer='linux'), dict(base, computer='windows', homebrew='yes')]:
+            self.assertNotIn('guide also offers ModMii', ' '.join(start(answers)['notes']))
+
+    def test_no_or_unknown_sd_and_family_routes(self):
+        base = {'model': 'original', 'computer': 'linux', 'homebrew': 'no', 'menu': '4.3U'}
+        self.assertTrue(start(dict(base, sd='no'))['route']['source'].endswith('/str2hax'))
+        self.assertTrue(start(base)['route']['source'].endswith('get-started'))
+        family = start(dict(base, model='family', sd='yes'))
+        self.assertTrue(family['route']['source'].endswith('/contentbomb'))
+        self.assertIn('preparation stay blocked', family['route']['instruction'])
+        self.assertIn('do not count on restoring', ' '.join(family['notes']))
+        self.assertNotIn('do not count on restoring', ' '.join(start(base)['notes']))
+
+    def test_homebrew_checkpoint_prepares_only_the_selected_route(self):
+        from wiiready.__main__ import journey
+        answers = {'model': 'original', 'menu': '4.3U', 'homebrew': 'no', 'sd': 'yes', 'storage': 'sd'}
+        for computer, sd, manifests, text in [
+                ('linux', 'yes', ['packages/contentbomb.yaml'], 'Contentbomb'),
+                ('linux', 'no', [], 'DNS'), ('windows', 'yes', [], 'ModMii'), ('windows', 'no', [], 'ModMii')]:
+            with self.subTest(computer=computer, sd=sd):
+                chosen = dict(answers, computer=computer, sd=sd, storage='usb-hdd')
+                preparation = self.at_homebrew(journey(chosen), chosen)['next_checkpoint']['computer_preparation']
+                self.assertEqual(preparation['manifests'], manifests)
+                self.assertIn(text, preparation['instruction'])
+
+    def at_homebrew(self, session, answers):
+        from wiiready.__main__ import journey
+        while session['next_checkpoint']['id'] != 'homebrew':
+            step = session['next_checkpoint']
+            session = journey(answers, session, step['id'], step['required_evidence'])
+        return session
+
+    def test_resumed_session_keeps_the_route_it_was_saved_with(self):
+        from wiiready.__main__ import journey
+        for sd, old, new, manifests in [('yes', 'wilbrand', 'contentbomb', ['packages/hackmii.yaml']),
+                                        ('no', 'get-started', 'str2hax', [])]:
+            with self.subTest(sd=sd):
+                answers = {'model': 'original', 'menu': '4.3U', 'homebrew': 'no', 'sd': sd,
+                           'storage': 'usb-hdd', 'computer': 'linux'}
+                fresh = journey(answers)
+                self.assertTrue(fresh['guide_route']['source'].endswith('/' + new))
+                # Output saved before the guide changed: same state, older route.
+                saved = dict(fresh, guide_route={'instruction': 'old text', 'source': 'https://wii.hacks.guide/' + old})
+                result = self.at_homebrew(journey(answers, saved), answers)
+                self.assertTrue(result['guide_route']['source'].endswith('/' + old))
+                self.assertIn(new, result['guide_route']['instruction'].lower())
+                self.assertNotIn('old text', result['guide_route']['instruction'])
+                self.assertEqual(result['next_checkpoint']['computer_preparation']['manifests'], manifests)
+                self.assertEqual(result['state']['plan_digest'], fresh['state']['plan_digest'])
+                done = journey(dict(answers, homebrew='yes'), result, 'homebrew', 'console-tested')
+                self.assertEqual(done['next_checkpoint']['id'], 'backup')
+
+    def test_saved_route_is_never_trusted_beyond_the_known_older_routes(self):
+        from wiiready.__main__ import journey
+        answers = {'model': 'original', 'menu': '4.3U', 'homebrew': 'no', 'sd': 'yes', 'storage': 'sd', 'computer': 'linux'}
+        fresh = journey(answers)
+        for route in [None, [], 'https://wii.hacks.guide/wilbrand', {}, {'source': []},
+                      {'source': 'https://example.com/wilbrand'}, {'source': 'https://wii.hacks.guide/get-started'}]:
+            with self.subTest(route=route):
+                self.assertEqual(journey(answers, dict(fresh, guide_route=route))['guide_route'], fresh['guide_route'])
+        windows = dict(answers, computer='windows')
+        saved = dict(journey(windows), guide_route={'source': 'https://wii.hacks.guide/wilbrand'})
+        self.assertTrue(journey(windows, saved)['guide_route']['source'].endswith('/modmii'))
 
     def test_old_menu_and_storage_warnings(self):
         result = start({'model': 'original', 'menu': '3.2U', 'storage': 'usb-flash'})
@@ -137,10 +239,12 @@ class OnboardingTests(unittest.TestCase):
 
     def test_pre_3_menu_gets_review_not_identification_or_exploit(self):
         for computer in ['windows', 'macos', 'linux']:
-            result = start({'model': 'original', 'menu': '2.2U', 'homebrew': 'no', 'sd': 'yes', 'computer': computer})
-            self.assertIn('pre-3.0', result['route']['instruction'])
-            self.assertTrue(result['route']['source'].endswith('get-started'))
-            self.assertFalse(result['reference_plan_scope'])
+            for menu, sd in [('1.0U', 'yes'), ('2.2U', 'no'), ('2.2U', 'unknown')]:
+                with self.subTest(computer=computer, menu=menu, sd=sd):
+                    result = start({'model': 'original', 'menu': menu, 'homebrew': 'no', 'sd': sd, 'computer': computer})
+                    self.assertIn('pre-3.0', result['route']['instruction'])
+                    self.assertTrue(result['route']['source'].endswith('get-started'))
+                    self.assertFalse(result['reference_plan_scope'])
 
     def test_invalid_fields_types_and_values_rejected(self):
         for answers in [[], {'serial': 'private'}, {'model': []}, {'menu': None}, {'menu': '4.3'},
