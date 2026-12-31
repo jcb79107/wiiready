@@ -1,4 +1,4 @@
-# More systems, only if you want them
+# More systems and mods, only if you want them
 
 Choose extra systems before the file copy to avoid another card swap, or skip entirely.
 Get Wii and GameCube working first on the console, then test one extra app at a time.
@@ -25,6 +25,24 @@ then show an exact file plan and obtain approval before any copy. No ROM bundles
 forwarder WADs. Owning a game does not automatically authorize downloading someone else's copy.
 Mini needs app-specific USB support; vWii uses Wii apps, not native Wii U builds.
 Launch through Homebrew Channel, test controls and save/reload, then decide whether to add another system.
+
+## Game mods with RiftWii
+
+[RiftWii](https://github.com/KakarottoCake/Riftwii) loads Riivolution-format mods without changing game files.
+It can also launch Wii and GameCube games. Keep USB Loader GX and Nintendont as the working setup and add this
+afterwards if mods are the goal: `extras --system mods`. WiiReady prepares no files for it.
+
+- **Needs:** Homebrew Channel and a FAT32 SD card, so not a stock mini. Wii games stored as files, and any game on USB,
+  also need d2x v11 or newer in slots 248–251, which is what the normal cIOS step installs.
+- **Installs from:** the `sd-card` folder in its [release ZIP](https://github.com/KakarottoCake/Riftwii/releases/latest).
+  Merge it with the card and stop on conflicts. Releases can come daily, so record the version that worked.
+- **Saves:** choose **SD, from Wii save** for a modded game. The original Wii save stays separate.
+- **Leave off at first:** the Wii Menu channel and **Start at power-on**, which changes what Priiloader starts.
+  Consider them only after Priiloader recovery and ordinary gameplay are confirmed.
+- **Privacy:** crash reports go to a public paste site when you choose **Send**. They include settings, file lists and
+  console details, and anyone with the link can read them. Choose not to send unless you have decided to share that.
+
+This summary comes from RiftWii's guide, not a WiiReady hardware test.
 
 ## One computer-side pass
 

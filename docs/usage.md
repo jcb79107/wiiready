@@ -13,6 +13,7 @@
 - [Resume the guided journey across computers](#resume-the-guided-journey-across-computers)
 - [Prepare Priiloader recovery files](#prepare-priiloader-recovery-files)
 - [Prepare Homebrew Channel, backup and cIOS tools](#prepare-homebrew-channel-backup-and-cios-tools)
+- [Prepare Contentbomb](#prepare-contentbomb)
 - [Partially check a private Wilbrand ZIP](#partially-check-a-private-wilbrand-zip)
 - [Choose the cIOS acquisition route when needed](#choose-the-cios-acquisition-route-when-needed)
 - [Check a local GameCube dump before first launch](#check-a-local-gamecube-dump-before-first-launch)
@@ -274,7 +275,7 @@ python3 -m wiiready journey --answers /private/intake.json \
   > /private/progress-2.json
 ```
 
-Pass the entire previous successful output as `--state`; do not redirect onto an input. Check exit 0 before retaining new progress. The next step appears automatically; skipped steps and changed console/storage are rejected. Moving between computers retains progress and the originally selected guide. A homebrew change from no to yes is accepted only with the Homebrew Channel console-tested checkpoint or after that checkpoint; regression to no requires investigation. The saved baseline keeps the original plan binding intact. Use `user-confirmed` for review, storage-review, backup and cIOS; `console-tested` for Homebrew Channel, recovery, loader and game tests. File preparation does not acknowledge any of these.
+Pass the entire previous successful output as `--state`; do not redirect onto an input. Check exit 0 before retaining new progress. The next step appears automatically; skipped steps and changed console/storage are rejected. Moving between computers retains progress and routes from the original answers. A homebrew change from no to yes is accepted only with the Homebrew Channel console-tested checkpoint or after that checkpoint; regression to no requires investigation. The saved baseline keeps the original plan binding intact. Use `user-confirmed` for review, storage-review, backup and cIOS; `console-tested` for Homebrew Channel, recovery, loader and game tests. File preparation does not acknowledge any of these.
 
 TV/cable and optional GameCube intent may remain unknown initially. Identifying the same previously unknown TV/cable preserves progress; replacing a known display/cable requires review. Video settings remain preserved. Adding GameCube appends its console test without repeating completed Wii steps or skipping pending steps. Removing that goal is rejected. These are local attestations about the same console, not automatic hardware detection.
 
@@ -299,7 +300,7 @@ Use the same `verify-package` → `prepare-plan` → explicit digest-approved `p
 
 | Manifest | User-supplied artifact | When needed |
 | --- | --- | --- |
-| `packages/hackmii.yaml` | `hackmii_installer_v1.2.zip` from the [publisher](https://bootmii.org/download/) | Standalone HackMii preparation when the chosen guide calls for it; skip if your reviewed exploit already includes it |
+| `packages/hackmii.yaml` | `hackmii_installer_v1.2.zip` from the [publisher](https://bootmii.org/download/) | Standalone HackMii preparation when the chosen guide calls for it; skip if your reviewed exploit already includes it, as Contentbomb does |
 | `packages/nanddumper-ios.yaml` | `nanddumper_ios.zip` from [release 1.1](https://github.com/Naim2000/nanddumper_ios/releases/tag/1.1) | Before the NAND-backup checkpoint |
 | `packages/d2x-cios-installer.yaml` | `d2x-v11-beta3.zip` from [the original-Wii release](https://github.com/wiidev/d2x-cios/releases/tag/d2x-v11-beta3) | After backup/recovery review and before the cIOS checkpoint |
 
@@ -317,7 +318,36 @@ On the console, follow the selected guide and confirm actual results. For NAND b
 
 For cIOS, review the **Wii/Family Edition tab for this original Wii** in the live guide. The pinned package is the installer, not installed cIOS. Online installation and offline base-IOS acquisition remain console/guide-specific work; WiiReady does not fetch Nintendo IOS WADs or keys. Explain the exact proposed console changes and get approval before the user runs the installer. If the expected d2x version is absent or the screen differs, stop. Do not substitute vWii/mini files, guess a slot or automatically repeat writes after an error.
 
+## Prepare Contentbomb
+
+[Contentbomb](https://wii.hacks.guide/contentbomb) is the guide's current SD-card route for Wii menus 2.0–4.3.
+The same four files work in every supported region, so nothing personal is generated and WiiReady can pin them.
+Download `contentbomb.zip` from the [author's release](https://github.com/ioncodes/wii-exploits/releases/tag/latest)
+into private host staging. The release page may show it as `Contentbomb [Universal].zip`.
+
+```sh
+python3 -m wiiready verify-package --manifest packages/contentbomb.yaml \
+  --artifact /private/contentbomb.zip --model original --check-archive
+python3 -m wiiready prepare-plan --manifest packages/contentbomb.yaml \
+  --artifact /private/contentbomb.zip --model original \
+  --destination /chosen/sd-card > /private/contentbomb-plan.json
+```
+
+Verification exits 2 with `content-verified`, as for other packages. After approval, run `prepare` with the same
+arguments, saved plan and digest. It adds root `boot.elf` (the same bytes as WiiReady's pinned HackMii 1.2 installer)
+and `private/wii/title/A000` to `A002`. Existing SD channels stay; a different `boot.elf` or `A000`–`A002` file stops the copy.
+Do not add the `hackmii` package to the same batch: both contain `boot.elf`.
+
+The author replaces the `latest` release on every build. A size or hash mismatch means the release changed and
+needs a [new review](guide-review.md); do not edit the hash to make it pass. On 2.x menus, tiles appear only when each
+`content.bin` has the FAT Archive attribute and no others. WiiReady does not check that attribute.
+Preparation is original-Wii only and has not been tested on a console.
+
 ## Partially check a private Wilbrand ZIP
+
+Wilbrand is now a [legacy route](https://wii.hacks.guide/legacy-exploits). Use this only for an archive already generated;
+Contentbomb ZIPs are rejected here because they contain nothing personalized.
+
 
 After the user obtains their personalized archive using the current official guide:
 
@@ -408,7 +438,7 @@ files have tested this path; no physical-media validation. Compressed/converted 
 multi-game images and Wii backup copying/conversion are not implemented. Existing games with another
 folder name are not discovered or deduplicated; inspect your destination before approving a plan.
 
-The [current Wii layout](https://wii.hacks.guide/wii-loaders#game-folder-structure) is a `wbfs` game folder
+The [current Wii layout](https://wii.hacks.guide/loaders#game-folder-structure) is a `wbfs` game folder
 containing a `.wbfs` file and, when split, `.wbf1`; FAT32 requires splitting files over its limit.
 Use the [guide's backup-manager workflow](https://wii.hacks.guide/backups) with separate tool/action approval
 for that task. Renaming an ISO to WBFS is not conversion. GameCube layout follows

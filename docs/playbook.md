@@ -8,26 +8,34 @@ for the actual modding instructions. This page connects that guide to WiiReady's
 
 Run `start`, or `start --shopping` if there is no console yet. Ask only for the next missing observations.
 Use [buying.md](buying.md) to reuse existing gear. Record the real model, menu/region and existing mods;
-never infer them from an SD card. Already modded? Inventory before changing anything.
+never infer them from an SD card. Already modded? Inventory before changing anything. The guide's
+[SysCheck](https://wii.hacks.guide/syscheck) lists installed IOS/cIOS in `syscheck.csv`; read it locally and do not press
+`A` at the end to upload it. On Windows, ModMii's SysCheck Updater can turn that file into a list of outdated mods.
+Review its proposal; updating a working setup is optional.
 
 ## 2. Choose the guide route
 
 | Console | Current guide choice |
 | --- | --- |
-| Wii / Family Edition | [Get Started](https://wii.hacks.guide/get-started): ModMii on Windows, Wilbrand with SD, or the listed no-SD route |
+| Wii / Family Edition | [ModMii](https://wii.hacks.guide/modmii) on Windows, [Contentbomb](https://wii.hacks.guide/contentbomb) with SD, or [str2hax](https://wii.hacks.guide/str2hax) without SD |
 | Wii mini | [BlueBomb](https://wii.hacks.guide/bluebomb); no SD slot |
-| Wii U / vWii | The dedicated vWii selection in [Get Started](https://wii.hacks.guide/get-started) |
+| Wii U / vWii | The dedicated vWii selection in [Get Started](https://wii.hacks.guide/get-started); it depends on whether the Wii U itself is modded |
 
 Follow ModMii's generated guide if selected. Otherwise follow the chosen live guide, including its menu,
-region and storage requirements. Wilbrand covers 3.0–4.3; pre-4.0 needs an SD card of 2 GB or less.
+region and storage requirements. Contentbomb covers 2.0–4.3 in every region with one set of files and no MAC address;
+pre-4.0 needs an SD card of 2 GB or less. The guide now lists Wilbrand and LetterBomb as legacy. If someone already
+prepared Wilbrand files, that route still works; there is no need to start over.
 WiiReady's own preparation remains limited to original Wii; [tool support](usage.md#support-status) is narrower than guide coverage.
 
 ## 3. Prepare, then do the next console step
 
 Use the guide's order: [Homebrew Channel/BootMii](https://wii.hacks.guide/hbc) →
 [NAND backup](https://wii.hacks.guide/nand-backup) → [Priiloader](https://wii.hacks.guide/priiloader) →
-[model-specific cIOS](https://wii.hacks.guide/cios) → [USB Loader GX](https://wii.hacks.guide/wii-loaders).
+[model-specific cIOS](https://wii.hacks.guide/cios) → [USB Loader GX](https://wii.hacks.guide/loaders).
 Never interchange model-specific IOS. BootMii options depend on hardware; a backup is not a restoration guarantee.
+The normal BootMii restore needs an SD slot and, unless BootMii is in boot2, a GameCube controller port. Family Edition,
+mini and vWii cannot count on it, so confirm Priiloader opens before going further. The guide suggests a cloud copy of
+the backup; WiiReady keeps backups and keys in two private places you control instead.
 
 For each step: read its current guide, prepare only the needed files using [the command reference](usage.md),
 show the exact target/writes locally, get approval, then guide one console action and wait for its result.
@@ -40,6 +48,9 @@ where they are and whether hardware or media changed before resuming.
 
 Preserve existing files. No automatic formatting or downloaded-code execution.
 Use `journey` for the original-Wii 4.3U checklist; copied files never count as a console-tested checkpoint.
+
+For Contentbomb, use the reviewed [package](usage.md#prepare-contentbomb). It needs the front SD slot, not a USB reader.
+Expect at least two `CONTENTBOMB` tiles, then `Run Contentbomb?` after **Back**; **Yes** opens the HackMii installer.
 
 For Wilbrand, the user enters their MAC privately in the guide-linked generator. Review generated-file
 copying separately: existing `private` or `boot.elf` files are conflicts, and `check-exploit` cannot prove
@@ -55,7 +66,7 @@ for joining/conversion. Verify actual play, controls, audio/video and save/reloa
 
 For GameCube, follow [the Nintendont checkpoint](gamecube.md): prepare its local files,
 test directly, then launch the same game through GX. Skip if the user only wants Wii. Stock Family Edition, mini and vWii cannot dump GameCube discs.
-Offer [optional picture setup](video.md) if wanted; skipping it keeps current settings and does not block gameplay. Offer [extra systems](extras.md) separately; selecting none is fine. Offer autoboot only after recovery and gameplay work.
+Offer [optional picture setup](video.md) if wanted; skipping it keeps current settings and does not block gameplay. Offer [extra systems and mods](extras.md) separately; selecting none is fine. Offer autoboot only after recovery and gameplay work.
 
 Finish with how to launch games, save, safely eject and reach recovery, plus a private record of versions
 and confirmed results. If something fails, inspect that error before changing global settings.

@@ -21,7 +21,7 @@ The original Wii recommendation favors a straightforward disc-dumping and contro
 
 SD keeps the setup tidy; USB HDD provides room without buying a high-capacity card. HDDs need suitable power: a 3.5-inch enclosure needs its own supply. SSDs are an option if already owned, but don't buy one expecting a major Wii USB speed improvement. The enclosure/controller matters as well as the drive. Keep a return option.
 
-Use FAT32 for the shared Wii/GameCube starting setup. A card sold as exFAT needs separate formatting review and data backup; never format just because an assistant selected a drive. FAT32's file-size limit means large Wii backups need proper splitting, not renaming. An old WBFS **partition** is different from `.wbfs` game files. See the current [storage FAQ](https://wii.hacks.guide/faq#storage-device-faq) and [loader layout](https://wii.hacks.guide/wii-loaders).
+Use FAT32 for the shared Wii/GameCube starting setup. A card sold as exFAT needs separate formatting review and data backup; never format just because an assistant selected a drive. FAT32's file-size limit means large Wii backups need proper splitting, not renaming. An old WBFS **partition** is different from `.wbfs` game files. See the current [storage FAQ](https://wii.hacks.guide/faq#storage-device-faq) and [loader layout](https://wii.hacks.guide/loaders).
 
 ## CRT or modern TV?
 

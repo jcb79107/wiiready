@@ -2,6 +2,8 @@
 import re
 
 GUIDE = 'https://wii.hacks.guide/'
+# Released System Menu versions; 3.5 is Korean-only.
+MENU = r'(?:1\.0|2\.[0-2]|3\.[0-5]|4\.[0-3])[UEJK]'
 FIELDS = {
     'model': (['original', 'family', 'mini', 'vwii', 'unknown'],
               'What console label do you see: RVL-001 (original), RVL-101 (Family), RVL-201 (mini), or Wii U? Do not share its serial.'),
@@ -25,7 +27,7 @@ def start(answers=None):
         if values[key] not in choices:
             raise ValueError('Invalid intake ' + key)
     menu = answers.get('menu', 'unknown')
-    if not isinstance(menu, str) or not re.fullmatch(r'unknown|[1-4]\.[0-3][UEJK]', menu):
+    if not isinstance(menu, str) or not re.fullmatch('unknown|' + MENU, menu):
         raise ValueError('Menu must be the observed version and region, such as 4.3U, or unknown')
     values['menu'] = menu
     questions = [question for key, (_, question) in FIELDS.items()
@@ -41,27 +43,34 @@ def start(answers=None):
         route = 'Already modded: inventory the existing setup first. Do not rerun an exploit or replace cIOS blindly.'
     elif values['homebrew'] == 'unknown':
         route = 'Check whether Homebrew Channel already opens before choosing a fresh-install route.'
-    elif model in ('mini', 'vwii', 'family'):
+    elif model in ('mini', 'vwii'):
         route = {'mini': 'Wii mini: use the dedicated BlueBomb guide; WiiReady installation and package preparation stay blocked.',
-                 'vwii': 'Wii U: use the dedicated vWii route; never use original-Wii IOS or recovery instructions.',
-                 'family': 'Family Edition: review its route in Get Started; WiiReady installation and package preparation stay blocked.'}[model]
+                 'vwii': 'Wii U: use the dedicated vWii route; never use original-Wii IOS or recovery instructions.'}[model]
         if model == 'mini':
             url = GUIDE + 'bluebomb'
-    elif model == 'original':
-        if values['homebrew'] == 'unknown' or menu == 'unknown':
-            route = 'Confirm menu and existing homebrew before choosing a fresh-install route.'
-        elif int(menu[0]) < 3:
-            route = 'This pre-3.0 menu is outside the reviewed Wilbrand route. Review the current guide; do not update or run an exploit automatically.'
-        elif values['computer'] == 'windows':
+    elif model in ('original', 'family'):
+        if menu == 'unknown':
+            route = 'Confirm the menu version before choosing a fresh-install route.'
+        elif int(menu[0]) < 2 or (int(menu[0]) < 3 and values['sd'] != 'yes'):
+            route = 'This pre-3.0 menu has a reviewed route only for 2.x with an SD card (Contentbomb). Review the current guide; do not update or run an exploit automatically.'
+        elif model == 'original' and values['computer'] == 'windows' and int(menu[0]) >= 3:
             route, url = 'Review ModMii for guided Windows preparation; approve running it separately and follow its generated guide.', GUIDE + 'modmii'
-        elif values['computer'] in ('macos', 'linux') and values['sd'] == 'yes' and int(menu[0]) >= 3:
-            route, url = 'Review Wilbrand for SD-card setup using the actual menu/region. Keep the required MAC address private.', GUIDE + 'wilbrand'
+        elif values['sd'] == 'yes':
+            route, url = 'Review Contentbomb for SD-card setup. It uses the front SD slot and the same files for every supported menu/region; no MAC address is needed.', GUIDE + 'contentbomb'
         elif values['sd'] == 'no':
-            route = 'Review the no-SD route in Get Started, but arrange appropriate storage for recovery before proceeding.'
+            route, url = 'Review str2hax for the no-SD route. It needs a Wii internet connection and a DNS change; arrange appropriate storage for recovery before proceeding.', GUIDE + 'str2hax'
+        else:
+            route = 'Confirm whether you have an SD card and a computer card reader before choosing a route.'
+        if model == 'family':
+            route = 'Family Edition: ' + route + ' WiiReady installation and package preparation stay blocked.'
     notes = ['No installation or media writes are authorized by this intake.',
              'Preserve current video settings. Optional autoboot comes after recovery and actual gameplay tests.']
     if menu != 'unknown' and int(menu[0]) < 4 and model in ('original', 'family'):
         notes.append('Before System Menu 4.0, the stock menu needs an SD card of 2 GB or less; do not buy a larger card for the exploit stage.')
+    if url.endswith('modmii'):
+        notes.append('ModMii needs 64-bit Windows 8.1 or later. Its Wilbrand option asks for the console MAC address; enter it yourself and keep it private. If you have an SD card and prefer not to run it, Contentbomb is the guide\'s manual alternative: ' + GUIDE + 'contentbomb')
+    if model in ('family', 'mini', 'vwii'):
+        notes.append('Still make a NAND backup, but do not count on restoring it: a stock unit of this model cannot use the normal BootMii restore. Review its own recovery options and verify Priiloader.')
     if model == 'mini':
         notes.append('Wii mini has no SD slot. SD storage cannot be used directly; use its dedicated USB-based guide. WiiReady preparation remains blocked.')
         if values['storage'] == 'sd':

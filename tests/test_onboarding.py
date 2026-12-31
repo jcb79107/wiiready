@@ -53,7 +53,7 @@ class OnboardingTests(unittest.TestCase):
 
     def test_routes_and_drafts(self):
         base = {'model': 'original', 'menu': '4.3U', 'homebrew': 'no', 'sd': 'yes'}
-        for computer, suffix in [('windows', 'modmii'), ('macos', 'wilbrand'), ('linux', 'wilbrand')]:
+        for computer, suffix in [('windows', 'modmii'), ('macos', 'contentbomb'), ('linux', 'contentbomb')]:
             with self.subTest(computer=computer):
                 result = start(dict(base, computer=computer, gamecube='yes'))
                 self.assertTrue(result['route']['source'].endswith(suffix))
@@ -99,9 +99,42 @@ class OnboardingTests(unittest.TestCase):
 
     def test_non_reference_region_does_not_gain_planner_support(self):
         result = start({'model': 'original', 'menu': '4.3E', 'computer': 'macos', 'homebrew': 'no', 'sd': 'yes'})
-        self.assertTrue(result['route']['source'].endswith('wilbrand'))
+        self.assertTrue(result['route']['source'].endswith('contentbomb'))
         self.assertEqual(result['profile_draft']['region'], 'E')
         self.assertFalse(result['reference_plan_scope'])
+
+    def test_sd_route_covers_every_released_menu_from_2_0(self):
+        base = {'model': 'original', 'computer': 'linux', 'homebrew': 'no', 'sd': 'yes'}
+        for menu in ['2.0J', '2.2E', '3.4U', '3.5K', '4.1K', '4.3E']:
+            with self.subTest(menu=menu):
+                result = start(dict(base, menu=menu))
+                self.assertTrue(result['route']['source'].endswith('/contentbomb'))
+                evidence(result['evidence_draft'])
+        self.assertTrue(start(dict(base, menu='1.0U'))['route']['source'].endswith('get-started'))
+        self.assertTrue(start(dict(base, menu='2.2U', computer='windows'))['route']['source'].endswith('/contentbomb'))
+        for menu in ['1.3U', '2.3U', '3.6U', '4.4U']:
+            with self.assertRaises(ValueError): start(dict(base, menu=menu))
+
+    def test_no_or_unknown_sd_and_family_routes(self):
+        base = {'model': 'original', 'computer': 'linux', 'homebrew': 'no', 'menu': '4.3U'}
+        self.assertTrue(start(dict(base, sd='no'))['route']['source'].endswith('/str2hax'))
+        self.assertTrue(start(base)['route']['source'].endswith('get-started'))
+        family = start(dict(base, model='family', sd='yes'))
+        self.assertTrue(family['route']['source'].endswith('/contentbomb'))
+        self.assertIn('preparation stay blocked', family['route']['instruction'])
+        self.assertIn('do not count on restoring', ' '.join(family['notes']))
+        self.assertNotIn('do not count on restoring', ' '.join(start(base)['notes']))
+
+    def test_homebrew_checkpoint_prepares_only_the_selected_route(self):
+        from wiiready.__main__ import journey
+        answers = {'model': 'original', 'menu': '4.3U', 'homebrew': 'no', 'sd': 'yes', 'storage': 'sd'}
+        for computer, package in [('linux', 'contentbomb'), ('windows', 'hackmii')]:
+            session = journey(dict(answers, computer=computer))
+            while session['next_checkpoint']['id'] != 'homebrew':
+                step = session['next_checkpoint']
+                session = journey(dict(answers, computer=computer), session, step['id'], step['required_evidence'])
+            self.assertEqual(session['next_checkpoint']['computer_preparation']['manifests'],
+                             ['packages/' + package + '.yaml'])
 
     def test_old_menu_and_storage_warnings(self):
         result = start({'model': 'original', 'menu': '3.2U', 'storage': 'usb-flash'})
@@ -137,10 +170,12 @@ class OnboardingTests(unittest.TestCase):
 
     def test_pre_3_menu_gets_review_not_identification_or_exploit(self):
         for computer in ['windows', 'macos', 'linux']:
-            result = start({'model': 'original', 'menu': '2.2U', 'homebrew': 'no', 'sd': 'yes', 'computer': computer})
-            self.assertIn('pre-3.0', result['route']['instruction'])
-            self.assertTrue(result['route']['source'].endswith('get-started'))
-            self.assertFalse(result['reference_plan_scope'])
+            for menu, sd in [('1.0U', 'yes'), ('2.2U', 'no'), ('2.2U', 'unknown')]:
+                with self.subTest(computer=computer, menu=menu, sd=sd):
+                    result = start({'model': 'original', 'menu': menu, 'homebrew': 'no', 'sd': sd, 'computer': computer})
+                    self.assertIn('pre-3.0', result['route']['instruction'])
+                    self.assertTrue(result['route']['source'].endswith('get-started'))
+                    self.assertFalse(result['reference_plan_scope'])
 
     def test_invalid_fields_types_and_values_rejected(self):
         for answers in [[], {'serial': 'private'}, {'model': []}, {'menu': None}, {'menu': '4.3'},

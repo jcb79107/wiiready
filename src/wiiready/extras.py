@@ -1,4 +1,4 @@
-"""Opt-in emulator handoffs, independent of core console progress. No downloads/writes."""
+"""Opt-in emulator and mod-loader handoffs, independent of core console progress. No downloads/writes."""
 from .prepare import require
 
 GUIDE = 'https://wiki.hacks.guide/wiki/Wii:Emulators'
@@ -29,6 +29,8 @@ OPTIONS = {
             'Review input devices, game configuration and speed; not a general Windows PC replacement.'),
     'c64': ('Commodore 64', 'Frodo', GUIDE,
             'Review keyboard/controller mapping and disk/tape format for the chosen game.'),
+    'mods': ('Riivolution-format game mods', 'RiftWii', 'https://github.com/KakarottoCake/Riftwii',
+             'Needs an SD card; games stored as files also need d2x v11+ in slots 248-251. Keep mod saves separate from Wii saves. Leave its channel, power-on start and online features off until recovery and normal play work.'),
     'other': ('Other systems', 'Choose from the guide after naming the system/game', GUIDE,
               'Do not promise unsupported systems or install a multi-system bundle by default.'),
 }
