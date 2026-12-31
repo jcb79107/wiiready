@@ -33,7 +33,7 @@ It can also launch Wii and GameCube games. Keep USB Loader GX and Nintendont as 
 afterwards if mods are the goal: `extras --system mods`. WiiReady prepares no files for it.
 
 - **Needs:** Homebrew Channel and a FAT32 SD card, so not a stock mini. Wii games stored as files, and any game on USB,
-  also need d2x v11 or newer in slots 248–251, which is what the normal cIOS step installs.
+  also need d2x v11 beta3 or newer in slots 248–251, which is what the normal cIOS step installs.
 - **Installs from:** the `sd-card` folder in its [release ZIP](https://github.com/KakarottoCake/Riftwii/releases/latest).
   Merge it with the card and stop on conflicts. Releases can come daily, so record the version that worked.
 - **Saves:** choose **SD, from Wii save** for a modded game. The original Wii save stays separate.

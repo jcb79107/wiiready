@@ -21,10 +21,12 @@ Review its proposal; updating a working setup is optional.
 | Wii mini | [BlueBomb](https://wii.hacks.guide/bluebomb); no SD slot |
 | Wii U / vWii | The dedicated vWii selection in [Get Started](https://wii.hacks.guide/get-started); it depends on whether the Wii U itself is modded |
 
+For Family Edition on Windows, `start` suggests the manual route and mentions ModMii; either is a valid guide choice.
 Follow ModMii's generated guide if selected. Otherwise follow the chosen live guide, including its menu,
 region and storage requirements. Contentbomb covers 2.0–4.3 in every region with one set of files and no MAC address;
 pre-4.0 needs an SD card of 2 GB or less. The guide now lists Wilbrand and LetterBomb as legacy. If someone already
-prepared Wilbrand files, that route still works; there is no need to start over.
+prepared Wilbrand files, that route still works; there is no need to start over. A `journey` session saved with an
+earlier route keeps it and names the newer one; switch only by starting a new session after reviewing the card.
 WiiReady's own preparation remains limited to original Wii; [tool support](usage.md#support-status) is narrower than guide coverage.
 
 ## 3. Prepare, then do the next console step

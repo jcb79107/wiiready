@@ -2,8 +2,16 @@
 import re
 
 GUIDE = 'https://wii.hacks.guide/'
-# Released System Menu versions; 3.5 is Korean-only.
-MENU = r'(?:1\.0|2\.[0-2]|3\.[0-5]|4\.[0-3])[UEJK]'
+# Released version/region pairs: https://wiibrew.org/wiki/System_Menu
+MENU = r'(?:(?:1\.0|2\.[02]|3\.[0-4]|4\.[0-3])[UEJ]|2\.1E|(?:3\.[35]|4\.[1-3])K)'
+# Sessions saved before the guide changed keep their route. Keyed by the route a new session gets.
+EARLIER_ROUTES = {
+    GUIDE + 'contentbomb': {
+        'instruction': 'Continue with Wilbrand, the route this session was saved with; prepared files still work. Keep the required MAC address private. The guide now recommends Contentbomb for SD cards. To switch, start a new session and review existing card files first; do not mix the two.',
+        'source': GUIDE + 'wilbrand'},
+    GUIDE + 'str2hax': {
+        'instruction': 'Continue with the no-SD route in Get Started, as this session was saved. The guide now names str2hax for this: it needs a Wii internet connection and a DNS change. Arrange appropriate storage for recovery before proceeding.',
+        'source': GUIDE + 'get-started'}}
 FIELDS = {
     'model': (['original', 'family', 'mini', 'vwii', 'unknown'],
               'What console label do you see: RVL-001 (original), RVL-101 (Family), RVL-201 (mini), or Wii U? Do not share its serial.'),
@@ -17,6 +25,14 @@ FIELDS = {
 }
 
 
+def resumed_route(route, saved):
+    """Keep a known earlier route; saved text and unknown sources are never reused."""
+    earlier = EARLIER_ROUTES.get(route['source'])
+    if earlier and isinstance(saved, dict) and saved.get('source') == earlier['source']:
+        return dict(earlier)
+    return route
+
+
 def start(answers=None):
     if answers is None:
         answers = {}
@@ -28,7 +44,7 @@ def start(answers=None):
             raise ValueError('Invalid intake ' + key)
     menu = answers.get('menu', 'unknown')
     if not isinstance(menu, str) or not re.fullmatch('unknown|' + MENU, menu):
-        raise ValueError('Menu must be the observed version and region, such as 4.3U, or unknown')
+        raise ValueError('Menu must be a released version and region, such as 4.3U, or unknown. Recheck the top-right corner of Wii Settings; 1.0 shows no number')
     values['menu'] = menu
     questions = [question for key, (_, question) in FIELDS.items()
                  if values[key] == 'unknown' and not (values['model'] == 'mini' and key in ('sd', 'storage'))]
@@ -67,6 +83,10 @@ def start(answers=None):
              'Preserve current video settings. Optional autoboot comes after recovery and actual gameplay tests.']
     if menu != 'unknown' and int(menu[0]) < 4 and model in ('original', 'family'):
         notes.append('Before System Menu 4.0, the stock menu needs an SD card of 2 GB or less; do not buy a larger card for the exploit stage.')
+        if menu[0] == '2' and values['sd'] == 'yes':
+            notes.append('On 2.x, Contentbomb tiles appear only if each content.bin has the FAT Archive attribute and no others. WiiReady does not check this; confirm the card size and attributes before the console step.')
+    if model == 'family' and url.endswith(('contentbomb', 'str2hax')) and values['computer'] == 'windows' and int(menu[0]) >= 3:
+        notes.append('The guide also offers ModMii on Windows for Family Edition. WiiReady suggests the manual route by default; if you choose ModMii, follow its generated guide: ' + GUIDE + 'modmii')
     if url.endswith('modmii'):
         notes.append('ModMii needs 64-bit Windows 8.1 or later. Its Wilbrand option asks for the console MAC address; enter it yourself and keep it private. If you have an SD card and prefer not to run it, Contentbomb is the guide\'s manual alternative: ' + GUIDE + 'contentbomb')
     if model in ('family', 'mini', 'vwii'):

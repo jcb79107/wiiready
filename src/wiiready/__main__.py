@@ -12,7 +12,7 @@ import subprocess
 import sys
 import zipfile
 
-from .onboarding import MENU, start, render, shopping
+from .onboarding import MENU, resumed_route, start, render, shopping
 from .batch import combine_packages, check_emulator_layout
 from .extras import extras, render_extras, OPTIONS
 from .nintendont import nintendont_bytes
@@ -260,9 +260,18 @@ def checkpoint_preparation(checkpoint, wii_network, homebrew='unknown', route=No
     result = {'manifests': ['packages/' + name + '.yaml' for name in packages.get(checkpoint, [])],
               'instruction': 'Use only needed packages: verify local files, review the exact destination plan, then obtain approval before preparation. No console checkpoint is completed by copying files.'}
     if checkpoint == 'homebrew':
-        result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the selected exploit route. If Wilbrand files are already prepared, that route still works: check its private ZIP with check-exploit, treating the result as partial only. Standalone HackMii is unnecessary when the reviewed exploit already bundles it.'
+        result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the selected exploit route. Check a private Wilbrand ZIP with check-exploit, treating the result as partial only. Standalone HackMii is unnecessary when the reviewed exploit already bundles it.'
         if route == GUIDE + 'contentbomb':
             result['manifests'] = ['packages/contentbomb.yaml']
+            result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the Contentbomb guide with this package; it already includes the HackMii installer.'
+            result['source'] = route
+        elif route in (GUIDE + 'str2hax', GUIDE + 'get-started'):
+            result['manifests'] = []
+            result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the str2hax guide: it loads the HackMii installer over the internet, so no package is needed. The Wii must be online and its network must allow a custom DNS server; if not, choose another route.'
+            result['source'] = GUIDE + 'str2hax'
+        elif route == GUIDE + 'modmii':
+            result['manifests'] = []
+            result['instruction'] = 'If HBC already opens, verify it instead of reinstalling. Otherwise follow the guide ModMii generates; it obtains its own exploit and installer files. Use packages/hackmii.yaml only if that guide asks for a separate HackMii.'
             result['source'] = route
         if homebrew == 'yes':
             result['manifests'] = []
@@ -348,11 +357,12 @@ def journey(answers, saved=None, checkpoint=None, level=None, wii_network=None):
                 'Confirm the Homebrew Channel checkpoint before recording installation progress')
     state = resume(current, state, checkpoint, level)
     pending = current['steps'][len(state['completed']):]
+    route = resumed_route(start(baseline)['route'], saved.get('guide_route') if saved is not None else None)
     return {'kind': 'guided-session', 'observations': observations, 'baseline_answers': baseline, 'state': state,
-            'wii_network': wii_network, 'guide_route': start(baseline)['route'],
+            'wii_network': wii_network, 'guide_route': route,
             'next_checkpoint': dict(pending[0], required_evidence=checkpoint_level(pending[0]['id']),
                                     computer_preparation=checkpoint_preparation(pending[0]['id'], wii_network, observations['homebrew'],
-                                                                                start(baseline)['route']['source'])) if pending else None,
+                                                                                route['source'])) if pending else None,
             'status': 'manual-checkpoints-complete' if not pending else 'awaiting-user',
             'write_authorized': False, 'inspection_performed': False, 'installation_supported': False,
             'notice': 'User attestations only. Computer changes and identifying previously unknown display/cable preserve progress; adding GameCube appends its test. This assumes the same actual hardware. Known display/cable, console or storage changes require review. File copies and network observations never complete console checkpoints.'}

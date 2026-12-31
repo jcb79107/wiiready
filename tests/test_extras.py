@@ -35,6 +35,11 @@ class ExtrasTests(unittest.TestCase):
     def test_mod_loader_is_optional_and_never_prepared(self):
         path = extras(['mods'], 'original')['selected'][0]
         self.assertIn('Needs an SD card', path['limitation'])
+        self.assertIn('GameCube games on SD do not', path['limitation'])
+        mini = extras(['mods', 'nes'], 'mini')['selected']
+        self.assertIn('not available', mini[0]['model_note'])
+        self.assertNotIn('Verify USB', mini[0]['model_note'])
+        self.assertIn('Verify USB', mini[1]['model_note'])
         self.assertIsNone(path['batch_manifest'])
         self.assertFalse(path['automated_preparation'])
 
